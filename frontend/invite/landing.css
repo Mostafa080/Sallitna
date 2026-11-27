@@ -35,6 +35,7 @@
 
 .pill {
   color: var(--accent-ink);
+  text-decoration: none;
   border-radius: var(--radius-pill);
   padding: var(--space-xs) var(--space-lg);
   font-weight: 600;
