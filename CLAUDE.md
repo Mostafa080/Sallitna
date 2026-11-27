@@ -54,6 +54,17 @@ I'm a product designer, not a developer.
 - At the end of every session, update PROGRESS.md with:
   what's done, what's next, known issues.
 
+## Release workflow — never skip this
+This app is live on the App Store. Every change follows this order, without exception:
+
+1. Build and test locally first (development build on my phone). Never skip local testing.
+2. Once I confirm a change works, bump the iOS buildNumber in app.json.
+3. Commit the change to git with a clear message.
+4. Run `eas build --platform ios --profile production` then `eas submit --platform ios`.
+5. Tell me explicitly: "This build is now ready in TestFlight. Please test it there before we submit it for App Store review."
+6. NEVER submit a build for App Store review (the "Submit for Review" step in App Store Connect) unless I explicitly say the TestFlight version is approved and ready to go live. That step is always my decision, never automatic.
+7. If I ask for several small changes in a row, batch them into one TestFlight build instead of building after every single change, unless I say otherwise.
+
 ## Target data model
 households, members (role: owner/member/helper, view_language, dialect),
 items (qty, unit, status: open/in_cart/bought/not_found/removed,
