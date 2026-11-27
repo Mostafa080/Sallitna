@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- sallitna.online/blog — list of published posts. Written and published from /blog/admin.html. -->
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>المدونة · سلّتنا</title>
+    <meta name="description" content="حكايات ونصايح من فريق سلّتنا." />
+    <meta name="theme-color" content="#F6F4EF" />
+    <link rel="icon" type="image/png" href="/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/blog.css" />
+  </head>
+  <body class="blog">
+    <header class="top">
+      <a class="brand" href="/">
+        <span class="logo" aria-hidden="true"><img src="/img/logo.png" alt="" width="44" height="44" /></span>
+        سلّتنا
+      </a>
+      <a class="switch" href="/">الرئيسية</a>
+    </header>
+
+    <main>
+      <h1>المدونة</h1>
+      <p class="lead">حكايات ونصايح من فريق سلّتنا.</p>
+
+      <div id="posts" class="post-list">
+        <p class="empty">بنحمّل المقالات…</p>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <span>© 2026 سلّتنا</span>
+      <a href="mailto:hello@sallitna.online" dir="ltr">hello@sallitna.online</a>
+      <a href="/privacy">سياسة الخصوصية</a>
+      <a href="/terms">الشروط</a>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="/blog/supabase-client.js"></script>
+    <script>
+      function formatDate(iso) {
+        return new Date(iso).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+      }
+
+      async function loadPosts() {
+        const list = document.getElementById('posts');
+        const { data, error } = await sallitnaSupabase
+          .from('blog_posts')
+          .select('slug, title, excerpt, published_at')
+          .eq('published', true)
+          .order('published_at', { ascending: false });
+
+        if (error) {
+          list.innerHTML = '<p class="empty">معلش، حصل خطأ في تحميل المقالات.</p>';
+          return;
+        }
+        if (!data || data.length === 0) {
+          list.innerHTML = '<p class="empty">لسه مفيش مقالات.</p>';
+          return;
+        }
+
+        list.innerHTML = data
+          .map(
+            (post) => `
+              <a class="post-card" href="/blog/post.html?s=${encodeURIComponent(post.slug)}">
+                <span class="date">${formatDate(post.published_at)}</span>
+                <h2>${escapeHtml(post.title)}</h2>
+                <p>${escapeHtml(post.excerpt || '')}</p>
+              </a>
+            `
+          )
+          .join('');
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      loadPosts();
+    </script>
+  </body>
+</html>

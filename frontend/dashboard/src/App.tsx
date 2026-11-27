@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { BrandMark } from './BrandMark';
 import { AdminsPage } from './pages/Admins';
+import { BlogPage } from './pages/Blog';
 import { LoginPage } from './pages/Login';
 import { OverviewPage } from './pages/Overview';
 import { ProductsPage } from './pages/Products';
@@ -12,7 +13,7 @@ import { UsersPage } from './pages/Users';
 import { rpc, supabase } from './supabase';
 import { text } from './text';
 
-type Page = 'overview' | 'users' | 'products' | 'admins';
+type Page = 'overview' | 'users' | 'products' | 'admins' | 'blog';
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -64,6 +65,7 @@ export function App() {
     { key: 'users', label: text.navUsers },
     { key: 'products', label: text.navProducts },
     { key: 'admins', label: text.navAdmins },
+    { key: 'blog', label: text.navBlog },
   ];
 
   return (
@@ -92,6 +94,7 @@ export function App() {
         {page === 'users' && <UsersPage me={session.user.id} notify={notify} />}
         {page === 'products' && <ProductsPage notify={notify} />}
         {page === 'admins' && <AdminsPage me={session.user.id} notify={notify} />}
+        {page === 'blog' && <BlogPage notify={notify} />}
       </main>
       {toast && <div className="toast">{toast}</div>}
     </div>

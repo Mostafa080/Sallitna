@@ -53,6 +53,18 @@ export type Alias = { id: number; catalog_id: string; alias: string; dialect: st
 
 export type Admin = { user_id: string; contact: string | null; name: string | null; added_at: string };
 
+export type BlogPost = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  published: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 // Official product pictures (public files; only admins can upload — checked by the database)
 export const PRODUCT_PHOTOS = 'product-photos';
 export const productImageUrl = (path: string) => supabase.storage.from(PRODUCT_PHOTOS).getPublicUrl(path).data.publicUrl;

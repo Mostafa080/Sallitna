@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/landing.css" />
+    <link rel="stylesheet" href="/blog.css" />
   </head>
   <body class="landing">
     <header class="top">
@@ -141,6 +142,12 @@
       </div>
     </section>
 
+    <section class="block" id="blog-section" style="display: none">
+      <h2>من المدونة</h2>
+      <div id="home-posts" class="post-list"></div>
+      <a class="btn ghost" href="/blog/">كل المقالات</a>
+    </section>
+
     <section class="cta">
       <h2>حمّلها دلوقتي</h2>
       <p class="muted">متاحة الآن على <bdi>App Store</bdi>. قريبًا على <bdi>Google Play</bdi> كمان.</p>
@@ -151,8 +158,49 @@
     <footer class="foot">
       <span>© 2026 سلّتنا</span>
       <a href="mailto:hello@sallitna.online" dir="ltr">hello@sallitna.online</a>
+      <a href="/blog/">المدونة</a>
       <a href="/privacy">سياسة الخصوصية</a>
       <a href="/terms">الشروط</a>
     </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="/blog/supabase-client.js"></script>
+    <script>
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function formatDate(iso) {
+        return new Date(iso).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+      }
+
+      async function loadHomePosts() {
+        const { data, error } = await sallitnaSupabase
+          .from('blog_posts')
+          .select('slug, title, excerpt, published_at')
+          .eq('published', true)
+          .order('published_at', { ascending: false })
+          .limit(3);
+
+        if (error || !data || data.length === 0) return; // section stays hidden
+
+        document.getElementById('home-posts').innerHTML = data
+          .map(
+            (post) => `
+              <a class="post-card" href="/blog/post.html?s=${encodeURIComponent(post.slug)}">
+                <span class="date">${formatDate(post.published_at)}</span>
+                <h2>${escapeHtml(post.title)}</h2>
+                <p>${escapeHtml(post.excerpt || '')}</p>
+              </a>
+            `
+          )
+          .join('');
+        document.getElementById('blog-section').style.display = '';
+      }
+
+      loadHomePosts();
+    </script>
   </body>
 </html>
