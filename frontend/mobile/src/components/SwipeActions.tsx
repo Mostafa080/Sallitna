@@ -24,7 +24,9 @@ const SWIPE_THRESHOLD = size.swipeAction * 1.5; // how far to drag before lettin
 const SWIPE_ACTIVATE = spacing.xl; // sideways travel before a row swipe starts
 const SCROLL_WINS = spacing.sm; // vertical travel that hands the touch to the list scroll
 const FLING_VELOCITY = 800;
-const PEEK_DISTANCE = spacing.xl; // how far the one-time hint nudges, each direction
+// How far the one-time hint nudges, each direction — far enough to clear the panel's padding
+// and actually show the icon + label, not just a sliver of colour
+const PEEK_DISTANCE = size.swipeAction * 2;
 
 type Props = {
   boughtLabel: string;
@@ -40,17 +42,26 @@ type Props = {
 export function SwipeActions({ boughtLabel, notFoundLabel, onBought, onNotFound, children, peek }: Props) {
   const offset = useSharedValue(0); // physical: negative = moved left
   const [armed, setArmed] = useState<'bought' | 'notFound' | null>(null);
+  // Full-opacity labels during the peek, same as a real swipe past the threshold —
+  // a dim label would defeat the point of showing people the actions exist
+  const [peeking, setPeeking] = useState(false);
 
   useEffect(() => {
     if (!peek) return;
+    setPeeking(true);
+    const nudgeOut = motion.normal;
+    const hold = motion.normal * 2;
+    const nudgeBack = motion.normal;
     offset.value = withDelay(
       motion.pulse,
       withSequence(
-        withTiming(-PEEK_DISTANCE, { duration: motion.normal }),
-        withTiming(PEEK_DISTANCE, { duration: motion.normal * 2 }),
-        withTiming(0, { duration: motion.normal }),
+        withTiming(-PEEK_DISTANCE, { duration: nudgeOut }),
+        withTiming(PEEK_DISTANCE, { duration: hold }),
+        withTiming(0, { duration: nudgeBack }),
       ),
     );
+    const timer = setTimeout(() => setPeeking(false), motion.pulse + nudgeOut + hold + nudgeBack);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peek]);
 
@@ -97,7 +108,7 @@ export function SwipeActions({ boughtLabel, notFoundLabel, onBought, onNotFound,
   return (
     <View style={styles.wrap}>
       <Animated.View style={[styles.panel, styles.bought, boughtStyle]}>
-        <View style={[styles.label, armed === 'bought' && styles.labelArmed]}>
+        <View style={[styles.label, (armed === 'bought' || peeking) && styles.labelArmed]}>
           <Check size={size.icon} color={colors.onDark} strokeWidth={size.iconStroke + 1} />
           <AppText variant="body" weight="bold" color="onDark">
             {boughtLabel}
@@ -105,7 +116,7 @@ export function SwipeActions({ boughtLabel, notFoundLabel, onBought, onNotFound,
         </View>
       </Animated.View>
       <Animated.View style={[styles.panel, styles.notFound, notFoundStyle]}>
-        <View style={[styles.label, armed === 'notFound' && styles.labelArmed]}>
+        <View style={[styles.label, (armed === 'notFound' || peeking) && styles.labelArmed]}>
           <SearchX size={size.icon} color={colors.onDark} strokeWidth={size.iconStroke} />
           <AppText variant="body" weight="bold" color="onDark">
             {notFoundLabel}

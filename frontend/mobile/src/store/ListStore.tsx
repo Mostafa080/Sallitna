@@ -304,6 +304,7 @@ function reducer(state: State, action: Action): State {
 }
 
 const LAUNCH_RETRY_MS = 3000;
+const LOAD_ITEMS_TIMEOUT_MS = 8000; // never leave the list spinner up forever
 
 let toastCounter = 0;
 let idCounter = 0;
@@ -460,10 +461,25 @@ function useListState() {
         })
         .catch((error) => __DEV__ && console.warn('[resync]', error));
     }
+    // A request that never settles (a dropped connection, a server hiccup) must not leave the
+    // spinner up forever — fall back to what we already have once this fires, same as a real error
+    let itemsSettled = false;
+    const loadItemsTimeout = setTimeout(() => {
+      if (!itemsSettled && !cancelled) {
+        if (__DEV__) console.warn('[loadItems] timed out');
+        dispatch({ type: 'loadedItems', householdId, items: itemsRef.current });
+      }
+    }, LOAD_ITEMS_TIMEOUT_MS);
     api
       .loadItems(householdId)
-      .then((items) => !cancelled && dispatch({ type: 'loadedItems', householdId, items }))
+      .then((items) => {
+        itemsSettled = true;
+        clearTimeout(loadItemsTimeout);
+        if (!cancelled) dispatch({ type: 'loadedItems', householdId, items });
+      })
       .catch((error) => {
+        itemsSettled = true;
+        clearTimeout(loadItemsTimeout);
         if (__DEV__) console.warn('[loadItems]', error);
         // Couldn't load: stop the spinner and show what we have (live changes still arrive)
         if (!cancelled) dispatch({ type: 'loadedItems', householdId, items: itemsRef.current });
@@ -552,6 +568,7 @@ function useListState() {
     });
     return () => {
       cancelled = true;
+      clearTimeout(loadItemsTimeout);
       stop();
       stopTrips();
     };
