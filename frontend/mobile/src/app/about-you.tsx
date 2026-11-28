@@ -9,11 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { BackIcon, CircleButton } from '@/components/family/FamilyParts';
-import { ChipRow, ChoiceChip, DialectCard, Field, StepDashes } from '@/components/onboarding/OnboardingParts';
+import { ChipRow, ChoiceChip, Field, StepDashes } from '@/components/onboarding/OnboardingParts';
 import { GradientBackground } from '@/components/glass/GradientBackground';
 import { SheetButton } from '@/components/shop/Sheet';
 import { UndoToast } from '@/components/UndoToast';
-import { dialectOrder, type DialectKey } from '@/data/fakeHousehold';
 import { t } from '@/i18n';
 import * as api from '@/lib/api';
 import { useList } from '@/store/ListStore';
@@ -26,7 +25,6 @@ export default function AboutYouScreen() {
 
   const [name, setName] = useState('');
   const [gender, setGender] = useState<'f' | 'm' | null>(null);
-  const [dialect, setDialect] = useState<DialectKey>('saudi');
 
   const [saving, setSaving] = useState(false);
 
@@ -36,7 +34,9 @@ export default function AboutYouScreen() {
     if (!gender || saving) return;
     setSaving(true);
     try {
-      await api.saveSignupProfile({ displayName: name.trim(), gender, dialect, viewLanguage: 'ar' });
+      // No dialect question here anymore — «other» (Fusha) isn't biased toward any one
+      // country's wording; people can pick their own dialect later from their profile.
+      await api.saveSignupProfile({ displayName: name.trim(), gender, dialect: 'other', viewLanguage: 'ar' });
     } catch (error) {
       if (__DEV__) console.warn('[saveSignupProfile]', error);
       // The account behind this sign-in is gone → start over from welcome
@@ -92,28 +92,6 @@ export default function AboutYouScreen() {
           <ChoiceChip label={t('onboarding.female')} selected={gender === 'f'} onPress={() => pick(setGender, 'f' as const)} />
           <ChoiceChip label={t('onboarding.male')} selected={gender === 'm'} onPress={() => pick(setGender, 'm' as const)} />
         </ChipRow>
-
-        <View style={styles.block}>
-          <View>
-            <AppText variant="label" weight="bold">
-              {t('setup.dialect')}
-            </AppText>
-            <AppText variant="body" color="muted">
-              {t('setup.dialectBody')}
-            </AppText>
-          </View>
-          <View style={styles.grid} accessibilityRole="radiogroup">
-            {dialectOrder.map((key) => (
-              <DialectCard
-                key={key}
-                title={t(`dialects.${key}`)}
-                example={t(`dialectExamples.${key}`)}
-                selected={dialect === key}
-                onPress={() => pick(setDialect, key)}
-              />
-            ))}
-          </View>
-        </View>
       </ScrollView>
 
       <UndoToast />
@@ -142,14 +120,6 @@ const styles = StyleSheet.create({
   },
   title: {
     lineHeight: size.titleLine,
-  },
-  block: {
-    gap: spacing.md,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
   },
   footer: {
     paddingHorizontal: spacing.lg,

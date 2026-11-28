@@ -1,10 +1,11 @@
 // "أنتي في السوق" — shopper mode, shown in the «بالسوق» tab during my trip.
 // Dev: long-press the title to simulate losing / getting back the connection.
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { Check, Clock, ShoppingBasket } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,6 +35,9 @@ import { colors, radius, size, spacing } from '@/theme';
 
 const byAisle = (a: Item, b: Item) => categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category);
 
+// Shown once ever, the first time someone reaches shop mode — a wordless nudge that rows can be swiped
+const SWIPE_HINT_KEY = 'sallitna.shopSwipeHintSeen';
+
 export function ShopView() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -42,8 +46,19 @@ export function ShopView() {
 
   const [notFoundItem, setNotFoundItem] = useState<Item | null>(null);
   const [endingEarly, setEndingEarly] = useState(false);
+  const [showSwipeHint, setShowSwipeHint] = useState(false);
   // The floating tab bar would cover a sheet's buttons — hide it while one is open
   useHideTabBar(!!notFoundItem || endingEarly);
+
+  useEffect(() => {
+    AsyncStorage.getItem(SWIPE_HINT_KEY)
+      .then((seen) => {
+        if (seen) return;
+        setShowSwipeHint(true);
+        AsyncStorage.setItem(SWIPE_HINT_KEY, '1').catch(() => {});
+      })
+      .catch(() => {});
+  }, []);
 
   if (!trip) return null;
 
@@ -157,6 +172,7 @@ export function ShopView() {
         onLongPress={() => setNotFoundItem(item)}
         onBought={() => list.toggleCart(item.id)}
         onNotFound={() => setNotFoundItem(item)}
+        peek={showSwipeHint && item.id === firstSwipeableId}
       />
     ));
 
@@ -167,6 +183,8 @@ export function ShopView() {
 
   const unclaimed = split ? remaining.filter((i) => !i.claimed_by) : [];
   const mine = split ? remaining.filter((i) => i.claimed_by === me.id) : remaining;
+  // The very first swipeable row on screen gets the one-time hint nudge, if it hasn't shown before
+  const firstSwipeableId = split && unclaimed.length > 0 ? unclaimed[0]?.id : mine[0]?.id;
   const partnerItems = split ? active.filter(isPartners) : [];
   const partnerBought = partnerItems.filter((i) => i.status === 'in_cart');
   const partnerOpen = partnerItems.filter((i) => i.status === 'open');
@@ -218,6 +236,7 @@ export function ShopView() {
                     list.toggleCart(item.id);
                   }}
                   onNotFound={() => setNotFoundItem(item)}
+                  peek={showSwipeHint && item.id === firstSwipeableId}
                   trailing={
                     <Pressable
                       onPress={() => {

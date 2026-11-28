@@ -1,3 +1,4 @@
+import { User } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
@@ -11,12 +12,14 @@ type Props = {
   small?: boolean;
   large?: 'list' | 'hero'; // bigger avatars on the family screens
   ring?: Ring; // outline color — match whatever the avatar sits on
+  // The "+N" overflow bubble in AvatarStack shows its count as text instead of the person icon
+  count?: boolean;
 };
 
 // Light avatar backgrounds get dark text, everything else gets white text
 const LIGHT_BACKGROUNDS: (keyof typeof colors)[] = ['line', 'ground', 'surface', 'accentTint'];
 
-export function Avatar({ member, small, large, ring = 'ground' }: Props) {
+export function Avatar({ member, small, large, ring = 'ground', count }: Props) {
   const diameter = small
     ? size.avatarSmall
     : large === 'hero'
@@ -25,7 +28,8 @@ export function Avatar({ member, small, large, ring = 'ground' }: Props) {
         ? size.avatarLarge
         : size.avatar;
   const textVariant = small ? 'caption' : large === 'hero' ? 'title' : large === 'list' ? 'item' : 'body';
-  const textColor = LIGHT_BACKGROUNDS.includes(member.avatar_color) ? 'ink' : 'onDark';
+  const onLight = LIGHT_BACKGROUNDS.includes(member.avatar_color);
+  const textColor = onLight ? 'ink' : 'onDark';
 
   return (
     <View
@@ -40,9 +44,13 @@ export function Avatar({ member, small, large, ring = 'ground' }: Props) {
           borderColor: colors[ring],
         },
       ]}>
-      <AppText variant={textVariant} weight="bold" color={textColor} style={styles.initial}>
-        {member.initial}
-      </AppText>
+      {count ? (
+        <AppText variant={textVariant} weight="bold" color={textColor} style={styles.initial}>
+          {member.initial}
+        </AppText>
+      ) : (
+        <User size={diameter * 0.56} color={onLight ? colors.ink : colors.onDark} strokeWidth={size.iconStroke} />
+      )}
     </View>
   );
 }
@@ -75,6 +83,7 @@ export function AvatarStack({ members, small, ring, max }: StackProps) {
             member={{ display_name: `+${hidden}`, initial: `\u2066+${hidden}\u2069`, avatar_color: 'surface' }}
             small={small}
             ring={ring}
+            count
           />
         </View>
       )}

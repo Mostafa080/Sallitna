@@ -156,9 +156,11 @@ export function ShopRow({
 type SwipeRowProps = Omit<RowProps, 'accessibilityActions' | 'onAccessibilityAction'> & {
   onBought: () => void;
   onNotFound: () => void;
+  // One-time hint nudge — see SwipeActions. Pass only for a single row at a time.
+  peek?: boolean;
 };
 
-export function SwipeShopRow({ onBought, onNotFound, ...rowProps }: SwipeRowProps) {
+export function SwipeShopRow({ onBought, onNotFound, peek, ...rowProps }: SwipeRowProps) {
   // Screen readers can't swipe — same two actions through the actions menu
   const accessibilityActions = [
     { name: 'bought', label: t('shop.swipeBought') },
@@ -173,7 +175,8 @@ export function SwipeShopRow({ onBought, onNotFound, ...rowProps }: SwipeRowProp
       boughtLabel={t('shop.swipeBought')}
       notFoundLabel={t('shop.swipeNotFound')}
       onBought={onBought}
-      onNotFound={onNotFound}>
+      onNotFound={onNotFound}
+      peek={peek}>
       <ShopRow
         {...rowProps}
         accessibilityActions={accessibilityActions}

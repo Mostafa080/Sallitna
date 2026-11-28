@@ -4,10 +4,17 @@
 
 import * as Haptics from 'expo-haptics';
 import { Check, SearchX } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppText } from '@/components/AppText';
@@ -17,6 +24,7 @@ const SWIPE_THRESHOLD = size.swipeAction * 1.5; // how far to drag before lettin
 const SWIPE_ACTIVATE = spacing.xl; // sideways travel before a row swipe starts
 const SCROLL_WINS = spacing.sm; // vertical travel that hands the touch to the list scroll
 const FLING_VELOCITY = 800;
+const PEEK_DISTANCE = spacing.xl; // how far the one-time hint nudges, each direction
 
 type Props = {
   boughtLabel: string;
@@ -24,11 +32,27 @@ type Props = {
   onBought: () => void;
   onNotFound: () => void;
   children: ReactNode;
+  // Nudge left then right once on mount, showing a sliver of each action panel —
+  // a wordless hint that the row can be swiped. Only pass this for one row at a time.
+  peek?: boolean;
 };
 
-export function SwipeActions({ boughtLabel, notFoundLabel, onBought, onNotFound, children }: Props) {
+export function SwipeActions({ boughtLabel, notFoundLabel, onBought, onNotFound, children, peek }: Props) {
   const offset = useSharedValue(0); // physical: negative = moved left
   const [armed, setArmed] = useState<'bought' | 'notFound' | null>(null);
+
+  useEffect(() => {
+    if (!peek) return;
+    offset.value = withDelay(
+      motion.pulse,
+      withSequence(
+        withTiming(-PEEK_DISTANCE, { duration: motion.normal }),
+        withTiming(PEEK_DISTANCE, { duration: motion.normal * 2 }),
+        withTiming(0, { duration: motion.normal }),
+      ),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peek]);
 
   const onArmedChange = (next: 'bought' | 'notFound' | null) => {
     setArmed(next);

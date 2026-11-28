@@ -217,7 +217,7 @@ export default function VerifyScreen() {
         <GradientBackground />
         <ScrollView
           contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always" // a stray tap near the OTP boxes must never drop the keyboard
           showsVerticalScrollIndicator={false}>
           {/* Making the password can't be skipped (already signed in by then) */}
           <View style={styles.header}>
